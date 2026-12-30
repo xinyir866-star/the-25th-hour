@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>第25小时 · The 25th Hour | XI</title><style>*{box-sizing:border-box;scrollbar-width:none}body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse at 40% 20%,#60746f,#1e303a);font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif}main{width:min(100%,430px);height:min(100dvh,920px);overflow:hidden;position:relative;isolation:isolate;--ink:#203039;--gold:#a04816;--glass:#fffaedc9;--card:#fffdf398;--line:#7962382e;--bg:#deca9f;color:var(--ink);background:var(--bg);--foot:calc(66px + env(safe-area-inset-bottom));--top:calc(57px + env(safe-area-inset-top))}main.dark{--ink:#fff6e3;--gold:#ffd38a;--glass:#102638ba;--card:#aec7db17;--line:#fceacc2b;--bg:#14283d;color-scheme:dark}
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="preload" href="./streets-v12.js" as="script" fetchpriority="high"><title>第25小时 · The 25th Hour | XI</title><style>*{box-sizing:border-box;scrollbar-width:none}body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse at 40% 20%,#60746f,#1e303a);font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif}main{width:min(100%,430px);height:min(100dvh,920px);overflow:hidden;position:relative;isolation:isolate;--ink:#203039;--gold:#a04816;--glass:#fffaedc9;--card:#fffdf398;--line:#7962382e;--bg:#deca9f;color:var(--ink);background:var(--bg);--foot:calc(66px + env(safe-area-inset-bottom));--top:calc(57px + env(safe-area-inset-top))}main.dark{--ink:#fff6e3;--gold:#ffd38a;--glass:#102638ba;--card:#aec7db17;--line:#fceacc2b;--bg:#14283d;color-scheme:dark}
 @media(min-width:500px){main{height:min(96dvh,920px);border-radius:32px;box-shadow:0 28px 80px #07142385}}
 [hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit;border:0;background:none;min-width:0}button{cursor:pointer;padding:0;touch-action:manipulation}button:active{opacity:.7}input,select,textarea{accent-color:#df993b;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%}option{background:var(--bg)}input::placeholder,textarea::placeholder{color:inherit;opacity:.76}input[type=range]{padding:0;height:26px;margin:0;border:0;background:none}a,strong{color:var(--gold)}small{display:block;font-size:11px;opacity:.82}svg{vertical-align:middle}svg.icon{width:20px;height:20px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
 header,#head,footer,.row,.bar,.tools,.tabs,.list,.strip,.clock{display:flex;align-items:center;gap:8px}header,footer{position:absolute;left:0;right:0;color:#fff4d6;background:#102535e0;backdrop-filter:blur(20px);justify-content:space-between}header{height:var(--top);padding:env(safe-area-inset-top) 14px 0 19px;overflow:hidden;border-bottom:1px solid #fcd79847}#logo{width:107px;height:50px;object-fit:contain;transform:scale(1.64);pointer-events:none}#head{font-size:12px;gap:7px;text-align:right}#head small{letter-spacing:1px;font:10px Georgia;color:#ffd596}.circle{border-radius:50%;width:36px;height:36px;flex:none;background:#ffffff16;border:1px solid #ffedc532}
@@ -52,7 +52,7 @@ veil.append(layer);wrap.append(veil)
 veil.onclick=finish
 let ready=false,ended=false,failed=false;
 function finish(){
- ended=true;
+ ended=true;dispose();
  if(ready){veil.remove();return}
  veil.style.background='#020403';
  veil.style.display='grid';veil.style.placeItems='center';veil.style.color='#ffda92';
@@ -67,7 +67,9 @@ window.h25Ready=async()=>{
 }
 const mark=new Image()
 mark.onerror=finish
-mark.onload=()=>{if(ended)return;
+let painter,watch
+function dispose(){clearTimeout(watch);painter?.terminate();painter=null}
+function local(){dispose();if(ended)return;
 const c=layer.getContext('2d'),src=document.createElement('canvas'),m=src.getContext('2d')
 src.width=640;src.height=254
 m.drawImage(mark,0,0)
@@ -117,12 +119,42 @@ function frame(ms){
 }
 requestAnimationFrame(frame)
 }
+
+mark.onload=async()=>{
+ if(ended)return
+ if(!window.OffscreenCanvas||!window.createImageBitmap||!window.Worker)return local()
+ try{
+ const bitmap=await createImageBitmap(mark)
+ if(ended){bitmap.close();return}
+ const url=URL.createObjectURL(new Blob(["let width,height,devicePixelRatio,ready,render;\nonmessage=({data})=>{\n ({width,height,devicePixelRatio,ready}=data)\n if(data.mark)render=init(data.mark)\n render(performance.now())\n}\nfunction init(mark){const layer=new OffscreenCanvas(1,1);\nconst c=layer.getContext('2d'),src=new OffscreenCanvas(1,1),m=src.getContext('2d')\nsrc.width=640;src.height=254\nm.drawImage(mark,0,0)\nconst pixels=m.getImageData(0,0,640,254),raw=pixels.data.slice(),ink=[],stars=[]\nlet seed=123\nconst rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)\nconst clamp=n=>Math.max(0,Math.min(1,n)),ease=n=>{n=clamp(n);return n*n*(3-2*n)}\nfor(let i=3;i<raw.length;i+=4){\n if(raw[i]<10)continue\n const x=(i>>2)%640/640,y=Math.floor(i/2560)/254\n const start=.36+.86*(1-x)+.12*Math.sin(y*12+x*15)+rand()*.18\n ink.push([i,start])\n if(rand()<.32)stars.push([x,y,start,rand()*1.12-.06,rand()*1.12-.06,rand(),rand(),rand()])\n}\nconst light=new OffscreenCanvas(1,1);light.width=light.height=32\nconst pen=light.getContext('2d'),g=pen.createRadialGradient(16,16,0,16,16,16)\ng.addColorStop(0,'#fff5c1');g.addColorStop(.18,'#ffdb75');g.addColorStop(.35,'#ffb72e80');g.addColorStop(1,'#ff990000')\npen.fillStyle=g;pen.fillRect(0,0,32,32)\nlet epoch\nfunction frame(ms){\n \n epoch??=ms\n const t=(ms-epoch)/1000\n if(t>=3.65){postMessage('done');return}\n const w=width,h=height,k=Math.min(2.5,Math.max(2,devicePixelRatio))\n if(layer.width!==Math.round(w*k)||layer.height!==Math.round(h*k)){layer.width=Math.round(w*k);layer.height=Math.round(h*k)}\n c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h)\n const bg='rgba(2,4,3,'+(1-(ready?ease((t-.76)/2.66):0))+')'\n const W=w*.776,H=W*254/640,L=(w-W)/2,T=(h-H)/2\n if(t<1.95){\n for(const [i,start] of ink)pixels.data[i]=raw[i]*(1-ease((t-start)/.23))\n m.putImageData(pixels,0,0);c.globalAlpha=1;c.drawImage(src,L,T,W,H)\n }\n for(const [x,y,start,a,b,r,q,j] of stars){\n const u=clamp((t-start)/(1.52+.6*j))\n if(!u)continue\n const fade=1-ease((t-2.03-.65*r)/.95)\n if(!fade)continue\n const f=1-(1-u)**1.65,bend=Math.sin(f*Math.PI)\n const X=(L+x*W)*(1-f)+a*w*f+w*bend*(.112*Math.sin(7*b+4*f)+.053*(j-.5))\n const Y=(T+y*H)*(1-f)+h*b*f+h*bend*.043*Math.cos(8*a+4*f)\n const d=(1.95+3*q**2+7*q**22)*w/390\n c.globalAlpha=fade*ease(u*14)*(.54+.46*Math.sin(6*t+q*23)**2)\n c.drawImage(light,X-d/2,Y-d/2,d,d)\n }\n const image=layer.transferToImageBitmap();postMessage({image,bg},[image])\n}\nconst image=layer.transferToImageBitmap();postMessage({image,bg},[image])\n}\n"],{type:'text/javascript'}))
+ painter=new Worker(url);URL.revokeObjectURL(url)
+ painter.onerror=local
+ const context=layer.getContext('2d')
+ const send=first=>{
+  if(!painter||ended)return
+  painter.postMessage({width:veil.clientWidth,height:veil.clientHeight,devicePixelRatio,ready,mark:first},first?[first]:[])
+  watch=setTimeout(local,1600)
+ }
+ painter.onmessage=({data})=>{
+  clearTimeout(watch)
+  if(data==='done'){finish();return}
+  const {image,bg}=data
+  if(!ended){
+   if(layer.width!==image.width||layer.height!==image.height){layer.width=image.width;layer.height=image.height}
+   context.globalCompositeOperation='copy';context.drawImage(image,0,0);veil.style.backgroundColor=bg
+   requestAnimationFrame(()=>send())
+  }
+  image.close()
+ }
+ send(bitmap)
+ }catch{local()}
+}
 mark.src=preview
 
 
 if(location.hash)finish();
 const js=document.createElement('script');
-js.src='./streets-v11.js';js.fetchPriority='high';
+js.src='./streets-v12.js';js.fetchPriority='high';
 js.onerror=()=>{failed=true;finish()};
 document.head.append(js);
 const logo=document.getElementById('logo');
